@@ -1,0 +1,8 @@
+code: rainmill.semaphore
+name: 'Semaphore: the text message plugin'
+description: Message templates, provider drivers behind one interface, a fallback chain, a message log and phone codes.
+author: Rainmill
+icon: megaphone
+homepage: https://github.com/rainmill/semaphore-plugin
+requires:
+  plugins: [rainmill.vault]

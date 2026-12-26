@@ -1,0 +1,7 @@
+//! Semaphore's schema, as portable one-file migrations. Append new entries at
+//! the end; never reorder or rename a shipped one.
+
+laterite_core::migration_set! {
+    module_id: "rainmill.semaphore",
+    m0001_create_semaphore,
+}
