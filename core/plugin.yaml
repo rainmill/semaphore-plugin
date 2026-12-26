@@ -4,5 +4,6 @@ description: Message templates, provider drivers behind one interface, a fallbac
 author: Rainmill
 icon: megaphone
 homepage: https://github.com/rainmill/semaphore-plugin
+license: MIT OR Apache-2.0
 requires:
   plugins: [rainmill.vault]

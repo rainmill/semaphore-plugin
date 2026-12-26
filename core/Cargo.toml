@@ -3,6 +3,7 @@ name = "rainmill-semaphore"
 version = "0.1.0"
 description = "Semaphore: the text message plugin for Laterite. Message templates, provider drivers behind one interface, a fallback chain, a message log and phone codes"
 edition = "2021"
+license = "MIT OR Apache-2.0"
 repository = "https://github.com/rainmill/semaphore-plugin"
 publish = false
 

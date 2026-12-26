@@ -4,5 +4,6 @@ description: A sign-in mechanism that proves a phone number with a code sent thr
 author: Rainmill
 icon: megaphone
 homepage: https://github.com/rainmill/semaphore-plugin
+license: MIT OR Apache-2.0
 requires:
   plugins: [rainmill.semaphore]

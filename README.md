@@ -9,3 +9,7 @@ Text messages and phone codes for a [Laterite](https://github.com/lateritecmf/co
 | `whatsapp` | `rainmill.semaphore_whatsapp` | The driver that sends through the WhatsApp plugin |
 
 Each folder is a plugin an application installs on its own. Start with [`core`](core/README.md).
+
+## Licence
+
+MIT or Apache-2.0, at your option.

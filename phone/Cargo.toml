@@ -3,6 +3,7 @@ name = "rainmill-semaphore-phone"
 version = "0.1.0"
 description = "A sign-in mechanism that proves a phone number with a code sent through Semaphore"
 edition = "2021"
+license = "MIT OR Apache-2.0"
 repository = "https://github.com/rainmill/semaphore-plugin"
 publish = false
 

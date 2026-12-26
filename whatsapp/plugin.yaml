@@ -4,5 +4,6 @@ description: Sends Semaphore's templates and phone codes as WhatsApp template me
 author: Rainmill
 icon: megaphone
 homepage: https://github.com/rainmill/semaphore-plugin
+license: MIT OR Apache-2.0
 requires:
   plugins: [rainmill.semaphore, rainmill.whatsapp]
