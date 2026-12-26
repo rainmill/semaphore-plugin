@@ -1,0 +1,8 @@
+code: rainmill.semaphore_phone
+name: 'Semaphore: phone sign-in'
+description: A sign-in mechanism that proves a phone number with a code sent through Semaphore.
+author: Rainmill
+icon: megaphone
+homepage: https://github.com/rainmill/semaphore-plugin
+requires:
+  plugins: [rainmill.semaphore]

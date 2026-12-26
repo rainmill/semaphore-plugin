@@ -1,0 +1,18 @@
+[package]
+name = "rainmill-semaphore-phone"
+version = "0.1.0"
+description = "A sign-in mechanism that proves a phone number with a code sent through Semaphore"
+edition = "2021"
+repository = "https://github.com/rainmill/semaphore-plugin"
+publish = false
+
+[dependencies]
+laterite-core = "0.13"
+# The contract a sign-in mechanism implements.
+laterite-auth = "0.13.3"
+# The plugin that sends and checks the code.
+rainmill-semaphore = "0.1"
+
+[build-dependencies]
+# Embeds plugin.yaml and the version history, and checks the layout.
+laterite-core = "0.13"

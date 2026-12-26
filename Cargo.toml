@@ -2,5 +2,5 @@
 # An application takes each folder as a plugin of its own.
 [workspace]
 resolver = "2"
-members = ["core", "whatsapp"]
+members = ["core", "phone", "whatsapp"]
 
