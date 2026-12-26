@@ -102,9 +102,7 @@ impl Mechanism for Phone {
             return Err(MechanismError::refused("Enter the code that was sent."));
         };
         let phone = service()?.check_code(token, code).await.map_err(refusal)?;
-        let mut identity = ExternalIdentity::new(MECHANISM, phone.clone());
-        identity.phone = Some(phone);
-        Ok(identity)
+        Ok(ExternalIdentity::new(MECHANISM, phone.clone()).phone(phone, true))
     }
 }
 
