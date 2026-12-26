@@ -1,9 +1,0 @@
-code: rainmill.semaphore_whatsapp
-name: 'Semaphore: WhatsApp driver'
-description: Sends Semaphore's templates and phone codes as WhatsApp template messages.
-author: Rainmill
-icon: megaphone
-homepage: https://github.com/rainmill/semaphore-plugin
-license: MIT OR Apache-2.0
-requires:
-  plugins: [rainmill.semaphore, rainmill.whatsapp]

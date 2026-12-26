@@ -18,7 +18,6 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/lateritecmf/laterite ../laterite
           git clone --depth 1 https://github.com/rainmill/vault-plugin ../vault-plugin
-          git clone --depth 1 https://github.com/rainmill/whatsapp-plugin ../whatsapp-plugin
           mkdir -p .cargo
           cat > .cargo/config.toml <<'EOT'
           [patch.crates-io]
@@ -28,7 +27,6 @@ jobs:
           laterite-macros = { path = "../laterite/crates/macros" }
           laterite-media = { path = "../laterite/crates/media" }
           rainmill-vault = { path = "../vault-plugin" }
-          rainmill-whatsapp = { path = "../whatsapp-plugin" }
           rainmill-semaphore = { path = "core" }
           EOT
       - uses: dtolnay/rust-toolchain@stable

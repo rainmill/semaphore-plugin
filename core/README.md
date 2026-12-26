@@ -58,6 +58,33 @@ rainmill_semaphore::driver(registry, Arc::new(Sms));
 
 A driver's credential is a vault slot `rainmill.semaphore.<driver code>`.
 
+## Plug in from another plugin
+
+A plugin that is not built against Semaphore offers a driver through the extension point `rainmill.semaphore.driver`:
+
+```rust
+registry.add(
+    ExtensionReg::new("rainmill.semaphore.driver", "acme.chat", t!("Acme Chat"), Arc::new(Chat))
+        .about(json!({ "needs_registration": true })),
+);
+```
+
+| Action | Takes | Answers |
+|---|---|---|
+| `send` | `to`, `body`, `template`, `values`, `reference`, `sender`, `language`, `purpose` | `{ "provider_id": "..." }` |
+
+| Refusal code | Means |
+|---|---|
+| `recipient` | The number cannot be reached on this channel |
+| `not_configured` | No usable credential |
+
+Any other error is the provider's trouble, and the next driver is tried.
+
+| Signal | Data | Does |
+|---|---|---|
+| `delivered` | `provider_id` | Marks the message delivered in the log |
+| `failed` | `provider_id`, `reason` | Marks it failed, with the reason |
+
 ## Configuration
 
 ```toml

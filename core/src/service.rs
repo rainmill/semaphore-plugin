@@ -93,6 +93,13 @@ impl Semaphore {
             .into_iter()
             .map(|reg| reg.driver.clone())
             .collect();
+        // Drivers plugged in by plugins that are not built against this one.
+        let registered = ctx.contributions::<laterite_core::extension::ExtensionReg>();
+        for reg in laterite_core::extension::for_point(registered, crate::POINT) {
+            if !drivers.iter().any(|d| d.code() == reg.code) {
+                drivers.push(Arc::new(crate::point::Plugged(reg)));
+            }
+        }
         drivers.push(Arc::new(LogDriver));
         Self {
             ctx: ctx.clone(),

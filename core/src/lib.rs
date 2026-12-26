@@ -22,6 +22,7 @@
 mod codes;
 mod driver;
 mod migrations;
+mod point;
 mod schema;
 mod service;
 mod store;
@@ -42,6 +43,7 @@ pub use codes::{
 pub use driver::{
     driver, slot_of, DriverCx, DriverReg, Outgoing, Purpose, SendError, Sent, TextDriver, LOG,
 };
+pub use point::{Reports, POINT};
 pub use service::{e164, Delivery, Semaphore, SendFailure};
 pub use store::{
     messages_to, register, report, save_template, template, Message, Registration, Template,
@@ -133,6 +135,7 @@ impl Module for SemaphoreModule {
     }
 
     fn register(&self, registry: &mut Registry) {
+        registry.listen::<laterite_core::extension::Signal>(point::Reports);
         registry.add_public_route(
             PublicRouteReg::new("/semaphore", Arc::new(Mount)).skip_origin_check(),
         );
