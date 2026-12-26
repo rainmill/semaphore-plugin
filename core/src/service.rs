@@ -118,6 +118,16 @@ impl Semaphore {
         let _ = INSTALLED.set(self);
     }
 
+    /// Every driver installed, as its code and the name an administrator
+    /// reads, the log driver left out.
+    pub fn drivers(&self) -> Vec<(String, laterite_core::Text)> {
+        self.drivers
+            .iter()
+            .filter(|d| d.code() != LOG)
+            .map(|d| (d.code().to_string(), d.label()))
+            .collect()
+    }
+
     /// The drivers a message is offered to, in order. In the sandbox only
     /// the log takes messages; otherwise the chain the configuration names,
     /// or every registered driver when it names none.

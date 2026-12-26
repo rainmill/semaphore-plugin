@@ -1,0 +1,84 @@
+entity: semaphore_templates
+path: /text-templates
+title: Templates
+permission: rainmill.semaphore.templates
+menu: { under: rainmill.semaphore, icon: megaphone, order: 1 }
+list:
+  order_by: code
+  order_dir: asc
+  no_records_message: No templates yet.
+  search:
+    prompt: 'Search by code or name'
+  columns:
+    code: { searchable: true }
+    name: { searchable: true }
+    purpose:
+      type: status_pill
+      labels:
+        - { value: code, label: Code }
+        - { value: transactional, label: Transactional }
+        - { value: promotional, label: Promotional }
+    language: {}
+    updated_at: { type: datetime, label: Changed }
+form:
+  title: Template
+  timestamps: true
+  fields:
+    code:
+      span: 1/2
+      rules: [required]
+      help: 'What the application sends it by, such as acme.order_shipped. Changing it breaks every send that names it.'
+    name: { span: 1/2, rules: [required] }
+    body:
+      type: textarea
+      label: Wording
+      rules: [required]
+      help: 'Write {{1}}, {{2}} where a value goes. A provider that keeps its own wording sends that; this is what the log shows.'
+    purpose:
+      type: select
+      span: 1/2
+      rules: [required]
+      options:
+        - { value: transactional, label: 'Transactional: a receipt, a reminder' }
+        - { value: code, label: 'Code: a one-time code' }
+        - { value: promotional, label: 'Promotional: marketing' }
+    language: { span: 1/2, rules: [required], placeholder: en }
+relations:
+  registrations:
+    label: Provider
+    title: Providers that know it
+    entity: semaphore_registrations
+    foreign_key: template_id
+    delete: true
+    list:
+      columns:
+        driver: { label: Provider }
+        reference: { label: Known there as }
+        sender: {}
+        state:
+          type: status_pill
+          labels:
+            - { value: approved, label: Approved }
+            - { value: pending, label: Pending }
+            - { value: rejected, label: Rejected }
+    form:
+      timestamps: true
+      fields:
+        driver:
+          type: select
+          label: Provider
+          options: rainmill.semaphore.drivers
+          rules: [required]
+        reference:
+          label: Known there as
+          rules: [required]
+          help: "The provider's own name or id for this template."
+        sender:
+          help: 'The sender name registered with the provider, where it has one.'
+        state:
+          type: select
+          rules: [required]
+          options:
+            - { value: approved, label: 'Approved: may be sent' }
+            - { value: pending, label: 'Pending: not sent yet' }
+            - { value: rejected, label: 'Rejected: not sent' }

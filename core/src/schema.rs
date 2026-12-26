@@ -36,6 +36,7 @@ pub(crate) enum SemaphoreRegistrations {
     /// `pending`, `approved` or `rejected`.
     State,
     CreatedAt,
+    UpdatedAt,
 }
 
 /// A message handed to a driver, and what became of it.

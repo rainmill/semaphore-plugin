@@ -29,6 +29,20 @@ register(&db, "acme.order_shipped", "acme.sms", "1107160000000012345", Some("ACM
 
 Phone codes use the template `rainmill.semaphore.code`: `{{1}}` is the code and `{{2}}` the minutes it lasts.
 
+## In the admin
+
+Settings, **Text Messages**:
+
+| Screen | Holds |
+|---|---|
+| Templates | Each template's code, wording, purpose and language, and the providers that know it with their name for it |
+| Message log | Every attempt: the number, the template, the provider, the status and why it failed |
+
+| Permission | Allows |
+|---|---|
+| `rainmill.semaphore.templates` | Changing templates and their providers |
+| `rainmill.semaphore.messages` | Reading the message log |
+
 ## Add a provider
 
 ```rust

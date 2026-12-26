@@ -107,6 +107,36 @@ impl PublicRoute for Mount {
     }
 }
 
+/// The installed drivers, as the choices of a registration's Provider field.
+struct Drivers;
+
+#[async_trait]
+impl laterite_admin::options::OptionSource for Drivers {
+    async fn options(
+        &self,
+        _db: &laterite_core::Db,
+        cx: &laterite_admin::options::OptionCx<'_>,
+    ) -> Result<Vec<laterite_admin::options::OptionEntry>, laterite_admin::options::OptionError>
+    {
+        let mut choices: Vec<_> = Semaphore::installed()
+            .map(|semaphore| semaphore.drivers())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(code, label)| {
+                let label = cx.i18n.t(&label);
+                laterite_admin::options::OptionEntry::new(code, label)
+            })
+            .collect();
+        // A registration for a driver no longer installed keeps its value.
+        if !cx.value.is_empty() && !choices.iter().any(|c| c.value == cx.value) {
+            choices.push(laterite_admin::options::OptionEntry::new(
+                cx.value, cx.value,
+            ));
+        }
+        Ok(choices)
+    }
+}
+
 /// The plugin as a module, for the application's module list.
 pub fn module() -> Box<dyn Module> {
     Box::new(SemaphoreModule)
@@ -136,6 +166,10 @@ impl Module for SemaphoreModule {
 
     fn register(&self, registry: &mut Registry) {
         registry.listen::<laterite_core::extension::Signal>(point::Reports);
+        registry.add_option_source(laterite_admin::options::OptionSourceReg::new(
+            "rainmill.semaphore.drivers",
+            Arc::new(Drivers),
+        ));
         registry.add_public_route(
             PublicRouteReg::new("/semaphore", Arc::new(Mount)).skip_origin_check(),
         );

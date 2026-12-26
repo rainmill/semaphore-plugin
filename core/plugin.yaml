@@ -7,3 +7,20 @@ homepage: https://github.com/rainmill/semaphore-plugin
 license: MIT OR Apache-2.0
 requires:
   plugins: [rainmill.vault]
+permissions:
+  rainmill.semaphore.templates:
+    label: Manage text message templates
+    group: Text messages
+    roles: [admin]
+  rainmill.semaphore.messages:
+    label: See the text messages sent
+    group: Text messages
+    roles: [admin]
+navigation:
+  rainmill.semaphore:
+    label: Text Messages
+    icon: megaphone
+    description: Templates, the providers that send them, and what was sent.
+    slot: system
+    order: 21
+    in_settings: System

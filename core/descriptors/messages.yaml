@@ -1,0 +1,24 @@
+entity: semaphore_messages
+path: /text-messages
+title: Message log
+permission: rainmill.semaphore.messages
+menu: { under: rainmill.semaphore, icon: megaphone, order: 2 }
+list:
+  exportable: true
+  order_by: id
+  order_dir: desc
+  no_records_message: Nothing has been sent yet.
+  search:
+    prompt: 'Search by number, template or provider'
+  columns:
+    created_at: { type: datetime, label: When }
+    recipient: { label: To, searchable: true }
+    template: { searchable: true }
+    driver: { label: Provider, searchable: true }
+    status:
+      type: status_pill
+      labels:
+        - { value: sent, label: Sent }
+        - { value: delivered, label: Delivered }
+        - { value: failed, label: Failed }
+    error: { label: Why it failed }

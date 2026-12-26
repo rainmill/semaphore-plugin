@@ -10,3 +10,5 @@
 - Phone codes: `start_code`, `resend_code` and `check_code`.
 - An extension point, `rainmill.semaphore.driver`, for a driver from a plugin that
   is not built against this one.
+- Admin screens under Settings, Text Messages: templates with the providers that
+  know each, and the message log.
