@@ -209,6 +209,7 @@ impl Semaphore {
             let cx = DriverCx {
                 db: self.ctx.db(),
                 settings: &settings,
+                queue: self.ctx.queue(),
             };
             let outcome = driver.send(&cx, &message).await;
             let db = self.ctx.db();

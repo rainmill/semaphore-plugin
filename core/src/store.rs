@@ -353,19 +353,22 @@ pub async fn report(
     status: &str,
     error: Option<&str>,
 ) -> Result<bool, sqlx::Error> {
-    let mut update = Query::update();
-    update
-        .table(Messages::Table)
-        .value(Messages::Status, status)
-        .and_where(Expr::col(Messages::Driver).eq(driver))
-        .and_where(Expr::col(Messages::ProviderId).eq(provider_id));
-    if status == "delivered" {
-        update.value(Messages::DeliveredAt, now());
-    }
-    if let Some(error) = error {
-        update.value(Messages::Error, error);
-    }
-    let (sql, values) = build(db.backend, update);
+    // Built in its own block: a statement is not held across a wait.
+    let (sql, values) = {
+        let mut update = Query::update();
+        update
+            .table(Messages::Table)
+            .value(Messages::Status, status)
+            .and_where(Expr::col(Messages::Driver).eq(driver))
+            .and_where(Expr::col(Messages::ProviderId).eq(provider_id));
+        if status == "delivered" {
+            update.value(Messages::DeliveredAt, now());
+        }
+        if let Some(error) = error {
+            update.value(Messages::Error, error);
+        }
+        build(db.backend, update)
+    };
     Ok(bind_values(sqlx::query(&sql), values)
         .execute(&db.pool)
         .await?

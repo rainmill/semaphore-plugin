@@ -1,0 +1,32 @@
+[package]
+name = "rainmill-semaphore"
+version = "0.1.0"
+description = "Semaphore: the text message plugin for Laterite. Message templates, provider drivers behind one interface, a fallback chain, a message log and phone codes"
+edition = "2021"
+repository = "https://github.com/rainmill/semaphore-plugin"
+publish = false
+
+[dependencies]
+# Laterite crates are version-only so this manifest is location-independent
+# (identical whether dev-symlinked under an app's plugins/ tree or vendored).
+laterite-core = "0.13"
+# The form fields a driver's credential is made of.
+laterite-admin = "0.13"
+# Where each driver's credential is kept.
+rainmill-vault = "0.1"
+# Times a message was sent and a code runs out.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde = { version = "1", features = ["derive"] }
+thiserror = "1"
+tracing = "0.1"
+# A code is drawn at random and kept as a salted digest.
+rand = "0.8"
+sha2 = "0.10"
+
+[build-dependencies]
+# Embeds plugin.yaml and the version history, and checks the layout.
+laterite-core = "0.13"
+
+[dev-dependencies]
+laterite-core = { version = "0.13", features = ["sqlite", "postgres", "testing"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

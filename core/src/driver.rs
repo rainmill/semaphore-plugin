@@ -106,6 +106,8 @@ pub struct DriverCx<'a> {
     pub db: &'a Db,
     /// The driver's credential fields, by name, as the vault holds them.
     pub settings: &'a BTreeMap<String, String>,
+    /// The queue, for a driver whose provider is called from a job.
+    pub queue: &'a laterite_core::Queue,
 }
 
 /// A provider behind the common interface.
