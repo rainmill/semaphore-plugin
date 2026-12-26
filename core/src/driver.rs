@@ -64,6 +64,47 @@ pub struct Outgoing<'a> {
     pub purpose: Purpose,
 }
 
+impl<'a> Outgoing<'a> {
+    /// The message `body`, made from `template` with `values`, for `to`:
+    /// in English, transactional, with nothing registered.
+    pub fn new(to: &'a str, body: &'a str, template: &'a str, values: &'a [String]) -> Self {
+        Self {
+            to,
+            body,
+            template,
+            values,
+            reference: None,
+            sender: None,
+            language: "en",
+            purpose: Purpose::default(),
+        }
+    }
+
+    /// With the provider's name or id for the template.
+    pub fn reference(mut self, reference: &'a str) -> Self {
+        self.reference = Some(reference);
+        self
+    }
+
+    /// With the sender registered for it.
+    pub fn sender(mut self, sender: &'a str) -> Self {
+        self.sender = Some(sender);
+        self
+    }
+
+    /// In `language`.
+    pub fn language(mut self, language: &'a str) -> Self {
+        self.language = language;
+        self
+    }
+
+    /// For `purpose`.
+    pub fn purpose(mut self, purpose: Purpose) -> Self {
+        self.purpose = purpose;
+        self
+    }
+}
+
 /// What a driver answers for a message it handed to its provider.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[non_exhaustive]
@@ -108,6 +149,21 @@ pub struct DriverCx<'a> {
     pub settings: &'a BTreeMap<String, String>,
     /// The queue, for a driver whose provider is called from a job.
     pub queue: &'a laterite_core::Queue,
+}
+
+impl<'a> DriverCx<'a> {
+    /// A send's context: what a test hands a driver it calls directly.
+    pub fn new(
+        db: &'a Db,
+        settings: &'a BTreeMap<String, String>,
+        queue: &'a laterite_core::Queue,
+    ) -> Self {
+        Self {
+            db,
+            settings,
+            queue,
+        }
+    }
 }
 
 /// A provider behind the common interface.

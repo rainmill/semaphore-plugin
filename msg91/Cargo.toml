@@ -1,0 +1,26 @@
+[package]
+name = "rainmill-semaphore-msg91"
+version = "0.1.0"
+description = "Semaphore's MSG91 driver: templates and phone codes sent as SMS"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rainmill/semaphore-plugin"
+publish = false
+
+[dependencies]
+laterite-core = "0.13"
+# The credential's form fields.
+laterite-admin = "0.13"
+# The plugin whose driver this is.
+rainmill-semaphore = "0.1"
+# The call to MSG91.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde_json = "1"
+
+[build-dependencies]
+# Embeds plugin.yaml and the version history, and checks the layout.
+laterite-core = "0.13"
+
+[dev-dependencies]
+laterite-core = { version = "0.13", features = ["sqlite", "postgres", "testing"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
