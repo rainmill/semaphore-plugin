@@ -37,6 +37,9 @@ fn refusal(error: CodeError) -> MechanismError {
         CodeError::BadNumber => {
             MechanismError::refused("Enter the number with its country code, such as +91.")
         }
+        CodeError::NotAllowed => {
+            MechanismError::refused("Codes cannot be sent to numbers in that country.")
+        }
         CodeError::TooSoon(seconds) => MechanismError::refused(format!(
             "A code was sent a moment ago. Try again in {seconds} seconds."
         )),
@@ -70,7 +73,7 @@ impl Mechanism for Phone {
 
     async fn begin(
         &self,
-        _cx: &MechanismCx<'_>,
+        cx: &MechanismCx<'_>,
         _settings: &Settings,
         input: &Input,
     ) -> Result<Begin, MechanismError> {
@@ -86,7 +89,7 @@ impl Mechanism for Phone {
             .text("phone")
             .ok_or_else(|| MechanismError::refused("Enter a phone number."))?;
         semaphore
-            .start_code(phone, PURPOSE)
+            .start_code_from(phone, PURPOSE, cx.ip)
             .await
             .map(challenge)
             .map_err(refusal)

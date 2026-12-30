@@ -351,3 +351,47 @@ async fn too_many_wrong_codes_spend_a_challenge_and_a_number_is_sent_only_so_man
         Err(CodeError::TooSoon(_))
     ));
 }
+
+#[tokio::test]
+async fn codes_go_only_to_allowed_countries_and_an_address_asks_for_only_so_many() {
+    let w = world(Config {
+        sandbox: true,
+        calling_codes: vec!["91".to_string()],
+        ..Config::default()
+    })
+    .await;
+    SemaphoreModule
+        .boot(&laterite_core::module::BootCx {
+            db: &w.db,
+            registry: &Registry::new(),
+        })
+        .await
+        .unwrap();
+
+    // A number outside the allowed countries is refused before anything is sent.
+    assert!(matches!(
+        w.semaphore.start_code("+14155550123", "sign_in").await,
+        Err(CodeError::NotAllowed)
+    ));
+    assert!(messages_to(&w.db, "+14155550123").await.unwrap().is_empty());
+
+    // One address, ten different numbers: the eleventh is turned away.
+    for n in 0..rainmill_semaphore::MAX_FROM_ADDRESS {
+        let number = format!("+9198000000{n:02}");
+        w.semaphore
+            .start_code_from(&number, "sign_in", Some("203.0.113.7"))
+            .await
+            .unwrap();
+    }
+    assert!(matches!(
+        w.semaphore
+            .start_code_from("+919800000099", "sign_in", Some("203.0.113.7"))
+            .await,
+        Err(CodeError::TooSoon(_))
+    ));
+    // Another address is not held to the first one's count.
+    w.semaphore
+        .start_code_from("+919800000099", "sign_in", Some("198.51.100.4"))
+        .await
+        .unwrap();
+}

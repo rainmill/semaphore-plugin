@@ -26,6 +26,8 @@ pub const MAX_SENDS: i32 = 4;
 pub const RESEND_SECONDS: i64 = 30;
 /// How many challenges one number may start in an hour.
 pub const MAX_AN_HOUR: i64 = 5;
+/// How many challenges one address may start in an hour, for any numbers.
+pub const MAX_FROM_ADDRESS: i64 = 10;
 /// The code every challenge has while the sandbox is on.
 pub const SANDBOX_CODE: &str = "000000";
 
@@ -36,6 +38,9 @@ pub enum CodeError {
     /// The number is not one a code can be sent to.
     #[error("that is not a phone number with its country code")]
     BadNumber,
+    /// Codes are not sent to numbers in that country.
+    #[error("codes are not sent to numbers in that country")]
+    NotAllowed,
     /// Too many codes were asked for this number. Wait this many seconds.
     #[error("too many codes were asked for; wait {0} seconds")]
     TooSoon(i64),
@@ -135,25 +140,53 @@ impl Semaphore {
 
     /// Sends a new code to `phone` for `purpose` (`sign_in`, say).
     pub async fn start_code(&self, phone: &str, purpose: &str) -> Result<Started, CodeError> {
+        self.start_code_from(phone, purpose, None).await
+    }
+
+    /// [`start_code`](Self::start_code) for a request from `address`, which
+    /// is held to [`MAX_FROM_ADDRESS`] codes an hour whatever numbers it
+    /// names: the guard against one caller running up the bill.
+    pub async fn start_code_from(
+        &self,
+        phone: &str,
+        purpose: &str,
+        address: Option<&str>,
+    ) -> Result<Started, CodeError> {
         let phone = e164(phone).ok_or(CodeError::BadNumber)?;
+        let allowed = &self.config.calling_codes;
+        if !allowed.is_empty()
+            && !allowed
+                .iter()
+                .any(|code| phone.starts_with(&format!("+{}", code.trim_start_matches('+'))))
+        {
+            return Err(CodeError::NotAllowed);
+        }
         let db = self.ctx.db();
         let now = Utc::now();
-        // A number is sent only so many codes an hour, whoever asks.
-        let (sql, values) = build(
-            db.backend,
-            Query::select()
-                .expr(Func::count(Expr::col(Challenges::Id)))
-                .from(Challenges::Table)
-                .and_where(Expr::col(Challenges::Phone).eq(phone.as_str()))
-                .and_where(Expr::col(Challenges::CreatedAt).gt(stamp(now - Duration::hours(1))))
-                .to_owned(),
-        );
-        let recent: i64 = bind_values(sqlx::query(&sql), values)
-            .fetch_one(&db.pool)
-            .await?
-            .try_get(0)?;
-        if recent >= MAX_AN_HOUR {
-            return Err(CodeError::TooSoon(3600));
+        let since = stamp(now - Duration::hours(1));
+        // A number is sent only so many codes an hour, whoever asks; an
+        // address asks for only so many, whatever the numbers.
+        let mut limits = vec![(Challenges::Phone, phone.clone(), MAX_AN_HOUR)];
+        if let Some(address) = address {
+            limits.push((Challenges::Address, address.to_string(), MAX_FROM_ADDRESS));
+        }
+        for (column, value, max) in limits {
+            let (sql, values) = build(
+                db.backend,
+                Query::select()
+                    .expr(Func::count(Expr::col(Challenges::Id)))
+                    .from(Challenges::Table)
+                    .and_where(Expr::col(column).eq(value))
+                    .and_where(Expr::col(Challenges::CreatedAt).gt(since.as_str()))
+                    .to_owned(),
+            );
+            let recent: i64 = bind_values(sqlx::query(&sql), values)
+                .fetch_one(&db.pool)
+                .await?
+                .try_get(0)?;
+            if recent >= max {
+                return Err(CodeError::TooSoon(3600));
+            }
         }
         let template = store::template(db, self.code_template())
             .await?
@@ -181,6 +214,7 @@ impl Semaphore {
                     Challenges::LastSentAt,
                     Challenges::Driver,
                     Challenges::CreatedAt,
+                    Challenges::Address,
                 ])
                 .values_panic([
                     token.clone().into(),
@@ -193,6 +227,7 @@ impl Semaphore {
                     stamp(now).into(),
                     delivery.driver.clone().into(),
                     stamp(now).into(),
+                    address.map(str::to_string).into(),
                 ])
                 .to_owned(),
         );

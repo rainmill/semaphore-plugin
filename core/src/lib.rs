@@ -38,7 +38,8 @@ use laterite_core::{CoreError, CoreResult, MigrationSet, Module, ModuleId, Regis
 use serde::Deserialize;
 
 pub use codes::{
-    masked, CodeError, Started, MAX_ATTEMPTS, MAX_SENDS, RESEND_SECONDS, SANDBOX_CODE, TTL_MINUTES,
+    masked, CodeError, Started, MAX_ATTEMPTS, MAX_FROM_ADDRESS, MAX_SENDS, RESEND_SECONDS,
+    SANDBOX_CODE, TTL_MINUTES,
 };
 pub use driver::{
     driver, slot_of, DriverCx, DriverReg, Outgoing, Purpose, SendError, Sent, TextDriver, LOG,
@@ -69,6 +70,9 @@ pub struct Config {
     pub sandbox: bool,
     /// The template codes are sent with.
     pub code_template: String,
+    /// The country calling codes a phone code may be sent to, such as `91`.
+    /// Empty sends to any.
+    pub calling_codes: Vec<String>,
 }
 
 impl Default for Config {
@@ -77,6 +81,7 @@ impl Default for Config {
             chain: Vec::new(),
             sandbox: false,
             code_template: CODE_TEMPLATE.to_string(),
+            calling_codes: Vec::new(),
         }
     }
 }

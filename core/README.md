@@ -4,7 +4,7 @@ Text messages and phone codes for a [Laterite](https://github.com/lateritecmf/co
 
 - **Templates:** a message is a named template with numbered placeholders. Each provider that may send it is recorded with the template's name or id there.
 - **Drivers:** one per provider. A message is offered to each driver of the chain until one takes it; a driver whose provider is the trouble is passed over.
-- **Phone codes:** a six-digit code kept as a salted digest, good for ten minutes and five tries, resent after a wait that doubles, through the next driver of the chain.
+- **Phone codes:** a six-digit code kept as a salted digest, good for ten minutes and five tries, resent after a wait that doubles, through the next driver of the chain. A number gets five codes an hour; one address asks for ten, whatever the numbers.
 - **A log** of every attempt, with the driver, the status and why it failed.
 
 ## Send
@@ -14,6 +14,7 @@ let semaphore = Semaphore::new(&ctx);
 semaphore.send("acme.order_shipped", "+919812345678", &["A-1041".into()]).await?;
 
 let started = semaphore.start_code("+919812345678", "sign_in").await?;
+let from_request = semaphore.start_code_from("+919812345678", "sign_in", Some(ip)).await?;
 let again = semaphore.resend_code(&started.token).await?;
 let phone = semaphore.check_code(&started.token, "482913").await?;
 ```
@@ -106,6 +107,7 @@ Any other error is the provider's trouble, and the next driver is tried.
 chain = ["rainmill.whatsapp", "acme.sms"]   # the order drivers are tried in
 sandbox = false                             # true: nothing leaves, every code is 000000
 code_template = "rainmill.semaphore.code"
+calling_codes = ["91"]                      # countries codes may go to; empty sends to any
 ```
 
 ## When a provider fails

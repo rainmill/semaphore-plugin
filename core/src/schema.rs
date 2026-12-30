@@ -77,4 +77,5 @@ pub(crate) enum SemaphoreChallenges {
     Driver,
     VerifiedAt,
     CreatedAt,
+    Address,
 }
