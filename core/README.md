@@ -4,7 +4,7 @@ Text messages and phone codes for a [Laterite](https://github.com/lateritecmf/co
 
 - **Templates:** a message is a named template with numbered placeholders. Each provider that may send it is recorded with the template's name or id there.
 - **Drivers:** one per provider. A message is offered to each driver of the chain until one takes it; a driver whose provider is the trouble is passed over.
-- **Phone codes:** a six-digit code kept as a salted digest, good for ten minutes and five tries, resent after a wait that doubles, through the next driver of the chain. A number gets five codes an hour; one address asks for ten, whatever the numbers.
+- **Phone codes:** a six-digit code kept as a salted digest, good for ten minutes and five tries, resent after a wait that doubles, through the next driver of the chain. A number gets five codes an hour; one address asks for ten, whatever the numbers. A code its provider has not reported delivered within `fallback_seconds` goes, unchanged, through the next driver.
 - **A log** of every attempt, with the driver, the status and why it failed.
 
 ## Send
@@ -80,7 +80,7 @@ A plugin that is not built against Semaphore offers a driver through the extensi
 ```rust
 registry.add(
     ExtensionReg::new("rainmill.semaphore.driver", "acme.chat", t!("Acme Chat"), Arc::new(Chat))
-        .about(json!({ "needs_registration": true })),
+        .about(json!({ "needs_registration": true, "reports_delivery": true })),
 );
 ```
 
@@ -97,7 +97,7 @@ Any other error is the provider's trouble, and the next driver is tried.
 
 | Signal | Data | Does |
 |---|---|---|
-| `delivered` | `provider_id` | Marks the message delivered in the log |
+| `delivered` | `provider_id` | Marks the message delivered in the log, which stops a code going on to the next driver |
 | `failed` | `provider_id`, `reason` | Marks it failed, with the reason |
 
 ## Configuration
@@ -108,6 +108,7 @@ chain = ["rainmill.whatsapp", "acme.sms"]   # the order drivers are tried in
 sandbox = false                             # true: nothing leaves, every code is 000000
 code_template = "rainmill.semaphore.code"
 calling_codes = ["91"]                      # countries codes may go to; empty sends to any
+fallback_seconds = 30                       # wait for a delivery report before the next driver; 0 never
 ```
 
 ## When a provider fails

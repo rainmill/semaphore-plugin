@@ -78,4 +78,6 @@ pub(crate) enum SemaphoreChallenges {
     VerifiedAt,
     CreatedAt,
     Address,
+    MessageId,
+    SealedCode,
 }

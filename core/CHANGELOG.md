@@ -14,3 +14,5 @@
   know each, and the message log.
 - `start_code_from` holds one address to ten codes an hour, and `calling_codes`
   limits the countries a code is sent to.
+- A code its provider has not reported delivered within `fallback_seconds` goes,
+  unchanged, through the next driver; a driver opts in with `reports_delivery`.

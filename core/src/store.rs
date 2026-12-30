@@ -301,6 +301,22 @@ pub(crate) async fn log(db: &Db, attempt: Attempt<'_>) -> Result<i64, sqlx::Erro
     insert_returning_id(db, insert, Messages::Id).await
 }
 
+/// The status of the message `id` in the log: `sent`, `delivered`, `failed`.
+pub(crate) async fn status_of(db: &Db, id: i64) -> Result<Option<String>, sqlx::Error> {
+    let (sql, values) = build(
+        db.backend,
+        Query::select()
+            .column(Messages::Status)
+            .from(Messages::Table)
+            .and_where(Expr::col(Messages::Id).eq(id))
+            .to_owned(),
+    );
+    let row = bind_values(sqlx::query(&sql), values)
+        .fetch_optional(&db.pool)
+        .await?;
+    Ok(row.and_then(|row| row.try_get::<String, _>(0).ok()))
+}
+
 /// The messages sent to `recipient`, newest first.
 pub async fn messages_to(db: &Db, recipient: &str) -> Result<Vec<Message>, sqlx::Error> {
     let (sql, values) = build(

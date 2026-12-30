@@ -71,6 +71,8 @@ pub struct Started {
     pub hint: String,
     /// The driver that took it.
     pub driver: String,
+    /// Its line in the message log.
+    pub message_id: i64,
     /// Seconds until the code runs out.
     pub expires_in: i64,
     /// Seconds until it may be sent again.
@@ -215,6 +217,8 @@ impl Semaphore {
                     Challenges::Driver,
                     Challenges::CreatedAt,
                     Challenges::Address,
+                    Challenges::MessageId,
+                    Challenges::SealedCode,
                 ])
                 .values_panic([
                     token.clone().into(),
@@ -228,15 +232,19 @@ impl Semaphore {
                     delivery.driver.clone().into(),
                     stamp(now).into(),
                     address.map(str::to_string).into(),
+                    delivery.message_id.into(),
+                    self.seal(&token, &code).into(),
                 ])
                 .to_owned(),
         );
         bind_values(sqlx::query(&sql), values)
             .execute(&db.pool)
             .await?;
+        self.follow_later(&token, &delivery).await;
         Ok(Started {
             token,
             hint: masked(&phone),
+            message_id: delivery.message_id,
             driver: delivery.driver,
             expires_in: TTL_MINUTES * 60,
             resend_in: wait_after(1),
@@ -319,15 +327,19 @@ impl Semaphore {
                 .value(Challenges::Sends, sends + 1)
                 .value(Challenges::LastSentAt, stamp(now))
                 .value(Challenges::Driver, delivery.driver.clone())
+                .value(Challenges::MessageId, delivery.message_id)
+                .value(Challenges::SealedCode, self.seal(token, &code))
                 .and_where(Expr::col(Challenges::Token).eq(token))
                 .to_owned(),
         );
         bind_values(sqlx::query(&sql), values)
             .execute(&db.pool)
             .await?;
+        self.follow_later(token, &delivery).await;
         Ok(Started {
             token: token.to_string(),
             hint: masked(&phone),
+            message_id: delivery.message_id,
             driver: delivery.driver,
             expires_in: (read(&row.get_text("expires_at")?).unwrap_or(now) - now).num_seconds(),
             resend_in: wait_after(sends + 1),
@@ -408,5 +420,150 @@ impl Semaphore {
             return Err(CodeError::Expired);
         }
         Ok(row.get_text("phone")?)
+    }
+}
+
+/// What a sealed code is kept for, which no other sealed value shares.
+const SEALED_FOR: &str = "rainmill.semaphore.code";
+
+/// Looks at a code some seconds after it was sent: unless its provider has
+/// reported it delivered, the same code goes through the next driver.
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+pub(crate) struct FollowUp {
+    token: String,
+    message_id: i64,
+}
+
+#[laterite_core::strata::async_trait]
+impl laterite_core::queue::Job for FollowUp {
+    const NAME: &'static str = "rainmill.semaphore::follow_up";
+
+    async fn run(
+        &self,
+        _cx: &laterite_core::queue::JobCx,
+    ) -> Result<(), laterite_core::queue::JobError> {
+        let Some(semaphore) = Semaphore::installed() else {
+            return Ok(());
+        };
+        semaphore
+            .follow_up(&self.token, self.message_id)
+            .await
+            .map_err(laterite_core::queue::JobError::fail)
+    }
+
+    fn tries(&self) -> u32 {
+        1
+    }
+}
+
+impl Semaphore {
+    /// The code sealed with the application key, tied to its challenge.
+    fn seal(&self, token: &str, code: &str) -> Option<String> {
+        self.ctx
+            .crypt()
+            .encrypt(SEALED_FOR, token.as_bytes(), code.as_bytes())
+            .ok()
+    }
+
+    /// Queues a follow-up of the code `delivery` carried, when its driver
+    /// reports deliveries and a wait is set.
+    async fn follow_later(&self, token: &str, delivery: &crate::Delivery) {
+        let seconds = self.config.fallback_seconds;
+        if seconds == 0 || self.config.sandbox || !self.reports_delivery(&delivery.driver) {
+            return;
+        }
+        let job = FollowUp {
+            token: token.to_string(),
+            message_id: delivery.message_id,
+        };
+        let wait = std::time::Duration::from_secs(seconds);
+        if let Err(e) = self.ctx.queue().push_in(&job, wait).await {
+            tracing::warn!(error = %e, "a code's follow-up could not be queued");
+        }
+    }
+
+    /// Sends the code of the challenge `token` through the next driver when
+    /// the message `message_id` carried it and is still not delivered.
+    /// Nothing happens once the code is used or run out, once a later send
+    /// took over, or when no driver follows.
+    pub async fn follow_up(&self, token: &str, message_id: i64) -> Result<(), CodeError> {
+        let db = self.ctx.db();
+        let now = Utc::now();
+        let (sql, values) = build(
+            db.backend,
+            Query::select()
+                .columns([
+                    Challenges::Phone,
+                    Challenges::ExpiresAt,
+                    Challenges::VerifiedAt,
+                    Challenges::MessageId,
+                    Challenges::SealedCode,
+                    Challenges::Driver,
+                    Challenges::Sends,
+                ])
+                .from(Challenges::Table)
+                .and_where(Expr::col(Challenges::Token).eq(token))
+                .to_owned(),
+        );
+        let Some(row) = bind_values(sqlx::query(&sql), values)
+            .fetch_optional(&db.pool)
+            .await?
+        else {
+            return Ok(());
+        };
+        let verified: Option<String> = row.try_get("verified_at").ok().flatten();
+        let live = read(&row.get_text("expires_at")?).is_some_and(|at| at > now);
+        let current: Option<i64> = row.try_get("message_id").ok().flatten();
+        if !live || verified.is_some_and(|v| !v.is_empty()) || current != Some(message_id) {
+            return Ok(());
+        }
+        if store::status_of(db, message_id).await?.as_deref() == Some("delivered") {
+            return Ok(());
+        }
+        let sealed: Option<String> = row.try_get("sealed_code").ok().flatten();
+        let Some(code) = sealed
+            .and_then(|sealed| {
+                self.ctx
+                    .crypt()
+                    .decrypt(SEALED_FOR, token.as_bytes(), &sealed)
+                    .ok()
+            })
+            .and_then(|plain| String::from_utf8(plain).ok())
+        else {
+            return Ok(());
+        };
+        let phone = row.get_text("phone")?;
+        let driver: Option<String> = row.try_get("driver").ok().flatten();
+        let sends: i32 = row.try_get("sends")?;
+        let template = store::template(db, self.code_template())
+            .await?
+            .ok_or_else(|| SendFailure::UnknownTemplate(self.code_template().to_string()))?;
+        let values = [code, TTL_MINUTES.to_string()];
+        let delivery = match self
+            .send_through(&template, &phone, &values, driver.as_deref())
+            .await
+        {
+            Ok(delivery) => delivery,
+            // The last driver of the chain: nothing follows it.
+            Err(SendFailure::Exhausted(tried)) if tried.is_empty() => return Ok(()),
+            Err(other) => return Err(other.into()),
+        };
+        let (sql, values) = build(
+            db.backend,
+            Query::update()
+                .table(Challenges::Table)
+                .value(Challenges::Sends, sends + 1)
+                .value(Challenges::LastSentAt, stamp(now))
+                .value(Challenges::Driver, delivery.driver.clone())
+                .value(Challenges::MessageId, delivery.message_id)
+                .and_where(Expr::col(Challenges::Token).eq(token))
+                .and_where(Expr::col(Challenges::MessageId).eq(message_id))
+                .to_owned(),
+        );
+        bind_values(sqlx::query(&sql), values)
+            .execute(&db.pool)
+            .await?;
+        self.follow_later(token, &delivery).await;
+        Ok(())
     }
 }

@@ -7,3 +7,4 @@
     - 0001_create_semaphore
     - 0002_add_registration_changed
     - 0003_add_challenge_address
+    - 0004_add_challenge_follow_up

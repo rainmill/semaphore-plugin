@@ -37,6 +37,10 @@ impl TextDriver for Plugged {
         self.0.about["needs_registration"].as_bool().unwrap_or(true)
     }
 
+    fn reports_delivery(&self) -> bool {
+        self.0.about["reports_delivery"].as_bool().unwrap_or(false)
+    }
+
     async fn send(&self, cx: &DriverCx<'_>, message: &Outgoing<'_>) -> Result<Sent, SendError> {
         let input = json!({
             "to": message.to,

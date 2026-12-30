@@ -118,6 +118,13 @@ impl Semaphore {
         let _ = INSTALLED.set(self);
     }
 
+    /// Whether the driver `code` reports what it delivered.
+    pub(crate) fn reports_delivery(&self, code: &str) -> bool {
+        self.drivers
+            .iter()
+            .any(|d| d.code() == code && d.reports_delivery())
+    }
+
     /// Every driver installed, as its code and the name an administrator
     /// reads, the log driver left out.
     pub fn drivers(&self) -> Vec<(String, laterite_core::Text)> {

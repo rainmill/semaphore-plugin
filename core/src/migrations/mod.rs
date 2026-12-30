@@ -6,4 +6,5 @@ laterite_core::migration_set! {
     m0001_create_semaphore,
     m0002_add_registration_changed,
     m0003_add_challenge_address,
+    m0004_add_challenge_follow_up,
 }

@@ -73,6 +73,9 @@ pub struct Config {
     /// The country calling codes a phone code may be sent to, such as `91`.
     /// Empty sends to any.
     pub calling_codes: Vec<String>,
+    /// Seconds a code waits for its provider to report it delivered before
+    /// the same code goes through the next driver. `0` never sends it on.
+    pub fallback_seconds: u64,
 }
 
 impl Default for Config {
@@ -82,6 +85,7 @@ impl Default for Config {
             sandbox: false,
             code_template: CODE_TEMPLATE.to_string(),
             calling_codes: Vec::new(),
+            fallback_seconds: 30,
         }
     }
 }
@@ -171,6 +175,7 @@ impl Module for SemaphoreModule {
 
     fn register(&self, registry: &mut Registry) {
         registry.listen::<laterite_core::extension::Signal>(point::Reports);
+        laterite_core::queue::QueueRegistry::add_job::<codes::FollowUp>(registry);
         registry.add_option_source(laterite_admin::options::OptionSourceReg::new(
             "rainmill.semaphore.drivers",
             Arc::new(Drivers),

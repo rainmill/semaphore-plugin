@@ -187,6 +187,14 @@ pub trait TextDriver: Send + Sync + 'static {
         true
     }
 
+    /// Whether the provider reports a message it delivered. A code sent
+    /// through such a driver and not reported delivered in time goes again
+    /// through the next driver; one through a driver that never reports is
+    /// left to the person to ask again.
+    fn reports_delivery(&self) -> bool {
+        false
+    }
+
     /// Hands one message to the provider.
     async fn send(&self, cx: &DriverCx<'_>, message: &Outgoing<'_>) -> Result<Sent, SendError>;
 }

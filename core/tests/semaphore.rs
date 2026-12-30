@@ -28,6 +28,9 @@ impl TextDriver for Chat {
     fn label(&self) -> Text {
         t!("Acme Chat")
     }
+    fn reports_delivery(&self) -> bool {
+        true
+    }
     async fn send(&self, _cx: &DriverCx<'_>, message: &Outgoing<'_>) -> Result<Sent, SendError> {
         if self.down.load(Ordering::SeqCst) {
             return Err(SendError::Unavailable("the bill is unpaid".to_string()));
@@ -394,4 +397,84 @@ async fn codes_go_only_to_allowed_countries_and_an_address_asks_for_only_so_many
         .start_code_from("+919800000099", "sign_in", Some("198.51.100.4"))
         .await
         .unwrap();
+}
+
+#[tokio::test]
+async fn a_code_not_reported_delivered_goes_through_the_next_driver_unchanged() {
+    let w = world(Config::default()).await;
+    SemaphoreModule
+        .boot(&laterite_core::module::BootCx {
+            db: &w.db,
+            registry: &Registry::new(),
+        })
+        .await
+        .unwrap();
+    register(
+        &w.db,
+        CODE_TEMPLATE,
+        "acme.chat",
+        "login_code",
+        None,
+        "approved",
+    )
+    .await
+    .unwrap();
+    register(
+        &w.db,
+        CODE_TEMPLATE,
+        "acme.texts",
+        "1107",
+        Some("ACMEIN"),
+        "approved",
+    )
+    .await
+    .unwrap();
+
+    let started = w.semaphore.start_code(ADA, "sign_in").await.unwrap();
+    assert_eq!(started.driver, "acme.chat");
+    let code = last_code(&w.seen);
+
+    // Not reported delivered: the same code goes by text.
+    w.semaphore
+        .follow_up(&started.token, started.message_id)
+        .await
+        .unwrap();
+    let texted = w.seen.lock().unwrap().last().unwrap().clone();
+    assert!(texted.starts_with("texts ACMEIN"));
+    assert!(texted.contains(&format!("{code} is your verification code")));
+    // The first message's follow-up is spent: a second does nothing.
+    let sent = w.seen.lock().unwrap().len();
+    w.semaphore
+        .follow_up(&started.token, started.message_id)
+        .await
+        .unwrap();
+    assert_eq!(w.seen.lock().unwrap().len(), sent);
+    // The code typed from either message proves the number.
+    assert_eq!(
+        w.semaphore.check_code(&started.token, &code).await.unwrap(),
+        ADA
+    );
+
+    // Reported delivered in time: nothing more goes out.
+    let again = w
+        .semaphore
+        .start_code("+919811111111", "sign_in")
+        .await
+        .unwrap();
+    let log = messages_to(&w.db, "+919811111111").await.unwrap();
+    rainmill_semaphore::report(
+        &w.db,
+        "acme.chat",
+        log[0].provider_id.as_deref().unwrap(),
+        "delivered",
+        None,
+    )
+    .await
+    .unwrap();
+    let sent = w.seen.lock().unwrap().len();
+    w.semaphore
+        .follow_up(&again.token, again.message_id)
+        .await
+        .unwrap();
+    assert_eq!(w.seen.lock().unwrap().len(), sent);
 }
