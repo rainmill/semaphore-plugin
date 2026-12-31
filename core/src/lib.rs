@@ -19,6 +19,7 @@
 
 #![warn(missing_docs)]
 
+mod admin;
 mod codes;
 mod driver;
 mod migrations;
@@ -37,6 +38,7 @@ use laterite_core::strata::async_trait;
 use laterite_core::{CoreError, CoreResult, MigrationSet, Module, ModuleId, Registry};
 use serde::Deserialize;
 
+pub use admin::TEST;
 pub use codes::{
     masked, CodeError, Started, MAX_ATTEMPTS, MAX_FROM_ADDRESS, MAX_SENDS, RESEND_SECONDS,
     SANDBOX_CODE, TTL_MINUTES,
@@ -47,7 +49,8 @@ pub use driver::{
 pub use point::{Reports, POINT};
 pub use service::{e164, Delivery, Semaphore, SendFailure};
 pub use store::{
-    messages_to, register, report, save_template, template, Message, Registration, Template,
+    messages_to, register, report, save_template, template, template_by_id, Message, Registration,
+    Template,
 };
 
 /// The module this plugin registers.
@@ -183,6 +186,7 @@ impl Module for SemaphoreModule {
         registry.add_public_route(
             PublicRouteReg::new("/semaphore", Arc::new(Mount)).skip_origin_check(),
         );
+        registry.add_screen(admin::screen());
     }
 
     async fn boot(&self, cx: &BootCx<'_>) -> CoreResult<()> {

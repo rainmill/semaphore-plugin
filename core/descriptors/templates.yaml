@@ -23,6 +23,8 @@ list:
 form:
   title: Template
   timestamps: true
+  actions:
+    - { label: Send a test, action: "rainmill/semaphore/tools/templates/{id}/test", method: get, permission: rainmill.semaphore.test }
   fields:
     code:
       span: 1/2

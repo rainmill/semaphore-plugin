@@ -8,6 +8,7 @@ use laterite_admin::routes::RouteCtx;
 use laterite_core::strata::async_trait;
 use laterite_core::testing::{connect_test, TestGuard};
 use laterite_core::{t, Db, Module, ModuleId, Registry, Text};
+use rainmill_semaphore::template_by_id;
 use rainmill_semaphore::{
     driver, messages_to, register, save_template, CodeError, Config, DriverCx, Outgoing, Purpose,
     Semaphore, SemaphoreModule, SendError, SendFailure, Sent, TextDriver, CODE_TEMPLATE,
@@ -217,6 +218,47 @@ async fn the_configured_chain_decides_the_order() {
     let sent = w
         .semaphore
         .send("acme.shipped", ADA, &["A-1".to_string()])
+        .await
+        .unwrap();
+    assert_eq!(sent.driver, "acme.texts");
+}
+
+#[tokio::test]
+async fn a_template_is_tried_through_one_named_provider() {
+    let w = world(Config::default()).await;
+    for (driver, reference) in [("acme.chat", "order_shipped"), ("acme.texts", "1107")] {
+        register(&w.db, "acme.shipped", driver, reference, None, "approved")
+            .await
+            .unwrap();
+    }
+    let id = rainmill_semaphore::template(&w.db, "acme.shipped")
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    let template = template_by_id(&w.db, id).await.unwrap().unwrap();
+    let values = ["A-7".to_string()];
+
+    // The second of the chain, by name, though the first would take it.
+    let sent = w
+        .semaphore
+        .send_template(&template, ADA, &values, Some("acme.texts"))
+        .await
+        .unwrap();
+    assert_eq!(sent.driver, "acme.texts");
+
+    // That provider down, nothing else is tried.
+    w.down.store(true, Ordering::SeqCst);
+    let failed = w
+        .semaphore
+        .send_template(&template, ADA, &values, Some("acme.chat"))
+        .await;
+    assert!(matches!(failed, Err(SendFailure::Exhausted(tried)) if tried.len() == 1));
+
+    // Named by nobody, the chain decides.
+    let sent = w
+        .semaphore
+        .send_template(&template, ADA, &values, None)
         .await
         .unwrap();
     assert_eq!(sent.driver, "acme.texts");

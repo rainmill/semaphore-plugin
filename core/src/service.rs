@@ -195,6 +195,20 @@ impl Semaphore {
         self.send_through(&template, &to, values, None).await
     }
 
+    /// Sends `template` to `to`, through the driver `driver` alone when one
+    /// is named, else through the chain: how an administrator tries a
+    /// template and a provider out.
+    pub async fn send_template(
+        &self,
+        template: &Template,
+        to: &str,
+        values: &[String],
+        driver: Option<&str>,
+    ) -> Result<Delivery, SendFailure> {
+        let to = e164(to).ok_or_else(|| SendFailure::BadNumber(to.to_string()))?;
+        self.send_on(template, &to, values, None, driver).await
+    }
+
     /// [`send`](Self::send), starting after the driver `after` in the chain
     /// when one is named: the next way to reach a number the last did not.
     pub(crate) async fn send_through(
@@ -204,8 +218,27 @@ impl Semaphore {
         values: &[String],
         after: Option<&str>,
     ) -> Result<Delivery, SendFailure> {
+        self.send_on(template, to, values, after, None).await
+    }
+
+    async fn send_on(
+        &self,
+        template: &Template,
+        to: &str,
+        values: &[String],
+        after: Option<&str>,
+        only: Option<&str>,
+    ) -> Result<Delivery, SendFailure> {
         let body = template.render(values);
-        let chain = self.chain();
+        let chain = match only {
+            Some(code) if !self.config.sandbox => self
+                .drivers
+                .iter()
+                .filter(|d| d.code() == code)
+                .cloned()
+                .collect(),
+            _ => self.chain(),
+        };
         let start = after
             .and_then(|code| chain.iter().position(|d| d.code() == code))
             .map_or(0, |at| at + 1);

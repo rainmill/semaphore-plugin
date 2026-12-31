@@ -12,6 +12,10 @@ permissions:
     label: Manage text message templates
     group: Text messages
     roles: [admin]
+  rainmill.semaphore.test:
+    label: Send a template to a number to try it
+    group: Text messages
+    roles: [admin]
   rainmill.semaphore.messages:
     label: See the text messages sent
     group: Text messages

@@ -175,6 +175,24 @@ pub async fn register(
 
 /// The template `code`, with where it is registered.
 pub async fn template(db: &Db, code: &str) -> Result<Option<Template>, sqlx::Error> {
+    template_where(db, Key::Code(code)).await
+}
+
+/// The template whose row is `id`, with where it is registered.
+pub async fn template_by_id(db: &Db, id: i64) -> Result<Option<Template>, sqlx::Error> {
+    template_where(db, Key::Id(id)).await
+}
+
+enum Key<'a> {
+    Code(&'a str),
+    Id(i64),
+}
+
+async fn template_where(db: &Db, key: Key<'_>) -> Result<Option<Template>, sqlx::Error> {
+    let condition = match key {
+        Key::Code(code) => Expr::col(Templates::Code).eq(code),
+        Key::Id(id) => Expr::col(Templates::Id).eq(id),
+    };
     let (sql, values) = build(
         db.backend,
         Query::select()
@@ -187,7 +205,7 @@ pub async fn template(db: &Db, code: &str) -> Result<Option<Template>, sqlx::Err
                 Templates::Purpose,
             ])
             .from(Templates::Table)
-            .and_where(Expr::col(Templates::Code).eq(code))
+            .and_where(condition)
             .to_owned(),
     );
     let Some(row) = bind_values(sqlx::query(&sql), values)

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Send a test on a template, through the chain or one provider, and
+  `send_template` behind it.
 - Templates with their registrations per provider, and a message log.
 - `TextDriver`: a provider behind a common interface, registered with `driver`.
 - Sending by template through a chain of drivers, with failover.

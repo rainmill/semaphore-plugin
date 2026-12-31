@@ -13,6 +13,9 @@ Text messages and phone codes for a [Laterite](https://github.com/lateritecmf/co
 let semaphore = Semaphore::new(&ctx);
 semaphore.send("acme.order_shipped", "+919812345678", &["A-1041".into()]).await?;
 
+let template = rainmill_semaphore::template(&db, "acme.order_shipped").await?.unwrap();
+semaphore.send_template(&template, "+919812345678", &values, Some("msg91")).await?;
+
 let started = semaphore.start_code("+919812345678", "sign_in").await?;
 let from_request = semaphore.start_code_from("+919812345678", "sign_in", Some(ip)).await?;
 let again = semaphore.resend_code(&started.token).await?;
@@ -38,11 +41,13 @@ Settings, **Text Messages**:
 |---|---|
 | Templates | Each template's code, wording, purpose and language, and the providers that know it with their name for it |
 | Message log | Every attempt: the number, the template, the provider, the status and why it failed |
+| Send a test | From a template's form: a number, its values and a provider, sent at once with the outcome shown |
 
 | Permission | Allows |
 |---|---|
 | `rainmill.semaphore.templates` | Changing templates and their providers |
 | `rainmill.semaphore.messages` | Reading the message log |
+| `rainmill.semaphore.test` | Sending a template to a number from Send a test |
 
 ## Add a provider
 
